@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Miastro — Identidade</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&family=Source+Serif+4:ital,wght@0,400;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --panel-bg: #ebeddc;
+    --stage-bg: #ebeddc;
+    --dot: #1926e0;
+    --ink: #1926e0;
+    --line: rgba(25, 38, 224, 0.14);
+    --muted: rgba(25, 38, 224, 0.55);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; height: 100%; background: var(--panel-bg); }
+  body {
+    font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    color: var(--ink);
+    overflow: hidden;
+  }
+  .app {
+    display: grid;
+    grid-template-columns: 1fr 320px;
+    height: 100vh;
+  }
+  .stage {
+    position: relative;
+    overflow: hidden;
+    background: var(--stage-bg);
+    transition: background 0.25s ease;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .brand {
+    position: absolute;
+    top: 28px;
+    left: 32px;
+    font-family: 'Source Serif 4', Georgia, serif;
+    font-style: italic;
+    font-size: 20px;
+    letter-spacing: 0.2px;
+    color: var(--dot);
+    opacity: 0.7;
+    transition: color 0.25s ease;
+  }
+  .panel {
+    border-left: 1px solid var(--line);
+    padding: 32px 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    background: var(--panel-bg);
+    overflow-y: auto;
+  }
+  .panel h2 {
+    font-family: 'Source Serif 4', serif;
+    font-style: italic;
+    font-weight: 400;
+    font-size: 18px;
+    margin: 0 0 4px 0;
+    color: var(--ink);
+  }
+  .panel .sub {
+    font-size: 12px;
+    color: var(--muted);
+    margin: 0;
+    line-height: 1.5;
+  }
+  .control {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .control-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+  .control-head label {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink);
+    letter-spacing: 0.1px;
+  }
+  .control-head .val {
+    font-family: 'Source Serif 4', serif;
+    font-style: italic;
+    font-size: 16px;
+    color: var(--ink);
+  }
+  input[type=range] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 2px;
+    background: var(--line);
+    outline: none;
+    border-radius: 2px;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--ink);
+    cursor: pointer;
+    border: none;
+    transition: transform 0.15s;
+  }
+  input[type=range]::-webkit-slider-thumb:hover {
+    transform: scale(1.2);
+  }
+  input[type=range]::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--ink);
+    cursor: pointer;
+    border: none;
+  }
+  .swatches {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 4px;
+  }
+  .swatch {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    cursor: pointer;
+    border: 1px solid rgba(11, 12, 12, 0.12);
+    padding: 0;
+    position: relative;
+    transition: transform 0.15s ease;
+    background-clip: padding-box;
+  }
+  .swatch:hover { transform: scale(1.12); }
+  .swatch.active {
+    outline: 1.5px solid #0b0c0c;
+    outline-offset: 2px;
+  }
+  .export {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .export button {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 11px 16px;
+    border: 1px solid var(--ink);
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 999px;
+    transition: background 0.15s ease, color 0.15s ease;
+    letter-spacing: 0.1px;
+  }
+  .export button:hover:not(:disabled) {
+    background: var(--ink);
+    color: var(--panel-bg);
+  }
+  .export button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .export-status {
+    font-size: 11px;
+    color: var(--muted);
+    text-align: center;
+    min-height: 14px;
+    margin-top: 2px;
+  }
+  .footer {
+    margin-top: auto;
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+  @media (max-width: 768px) {
+    .app { grid-template-columns: 1fr; grid-template-rows: 1fr auto; }
+    .panel { border-left: none; border-top: 1px solid var(--line); padding: 24px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="stage">
+    <div class="brand">miastro</div>
+    <canvas id="c"></canvas>
+  </div>
+  <aside class="panel">
+    <div>
+      <h2>identidade</h2>
+      <p class="sub">Ajuste os parâmetros do sistema visual.</p>
+    </div>
+
+    <div class="control">
+      <div class="control-head">
+        <label for="ellipses">Elipses</label>
+        <span class="val" id="v-ellipses">3</span>
+      </div>
+      <input type="range" id="ellipses" min="1" max="6" step="1" value="3">
+    </div>
+
+    <div class="control">
+      <div class="control-head">
+        <label for="dots">Bolinhas por elipse</label>
+        <span class="val" id="v-dots">4</span>
+      </div>
+      <input type="range" id="dots" min="1" max="14" step="1" value="4">
+    </div>
+
+    <div class="control">
+      <div class="control-head">
+        <label for="speed">Velocidade</label>
+        <span class="val" id="v-speed">1.0</span>
+      </div>
+      <input type="range" id="speed" min="0" max="3" step="0.1" value="1">
+    </div>
+
+    <div class="control">
+      <div class="control-head">
+        <label for="chaos">Caos</label>
+        <span class="val" id="v-chaos">0.00</span>
+      </div>
+      <input type="range" id="chaos" min="0" max="1" step="0.01" value="0">
+    </div>
+
+    <div class="control">
+      <div class="control-head">
+        <label for="spread">Posição vertical</label>
+        <span class="val" id="v-spread">0.00</span>
+      </div>
+      <input type="range" id="spread" min="0" max="1" step="0.01" value="0">
+    </div>
+
+    <div class="control">
+      <div class="control-head">
+        <label>Fundo</label>
+      </div>
+      <div class="swatches" data-target="bg">
+        <button class="swatch" style="background:#0b0c0c" data-color="#0b0c0c" aria-label="#0b0c0c"></button>
+        <button class="swatch" style="background:#0e1828" data-color="#0e1828" aria-label="#0e1828"></button>
+        <button class="swatch" style="background:#1926e0" data-color="#1926e0" aria-label="#1926e0"></button>
+        <button class="swatch" style="background:#19a4e0" data-color="#19a4e0" aria-label="#19a4e0"></button>
+        <button class="swatch" style="background:#e0c719" data-color="#e0c719" aria-label="#e0c719"></button>
+        <button class="swatch active" style="background:#ebeddc" data-color="#ebeddc" aria-label="#ebeddc"></button>
+      </div>
+    </div>
+
+    <div class="control">
+      <div class="control-head">
+        <label>Bolinhas</label>
+      </div>
+      <div class="swatches" data-target="dot">
+        <button class="swatch" style="background:#0b0c0c" data-color="#0b0c0c" aria-label="#0b0c0c"></button>
+        <button class="swatch" style="background:#0e1828" data-color="#0e1828" aria-label="#0e1828"></button>
+        <button class="swatch active" style="background:#1926e0" data-color="#1926e0" aria-label="#1926e0"></button>
+        <button class="swatch" style="background:#19a4e0" data-color="#19a4e0" aria-label="#19a4e0"></button>
+        <button class="swatch" style="background:#e0c719" data-color="#e0c719" aria-label="#e0c719"></button>
+        <button class="swatch" style="background:#ebeddc" data-color="#ebeddc" aria-label="#ebeddc"></button>
+      </div>
+    </div>
+
+    <div class="control">
+      <div class="control-head">
+        <label>Exportar</label>
+      </div>
+      <div class="export">
+        <button id="btn-jpg" type="button">Baixar JPEG</button>
+        <button id="btn-vid" type="button">Gravar vídeo (6s)</button>
+        <div class="export-status" id="status"></div>
+      </div>
+    </div>
+
+    <div class="footer">
+      As elipses compartilham o ponto superior. As bolinhas escalam com a profundidade — sutil, não exagerada.
+    </div>
+  </aside>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d');
+  let dotColor = '#1926e0';
+  let stageBg  = '#ebeddc';
+  let renderBg = false; // true durante gravação de vídeo
+
+  // Persistent per-dot state (so chaos accumulates across frames)
+  let dotStates = [];
+  let dotStateKey = '';
+  function ensureDotStates(nEllipses, nDots) {
+    const key = nEllipses + 'x' + nDots;
+    if (key === dotStateKey) return;
+    dotStateKey = key;
+    const next = [];
+    for (let e = 0; e < nEllipses; e++) {
+      for (let d = 0; d < nDots; d++) {
+        // Try to preserve any existing state for the same (e,d) slot
+        const idx = e * nDots + d;
+        const old = dotStates[idx];
+        next.push(old || {
+          home: e,   // current home ellipse index
+          slot: d,   // angular slot 0..nDots-1
+          ox: 0, oy: 0, // chaos offset
+          vx: 0, vy: 0  // chaos velocity
+        });
+      }
+    }
+    dotStates = next;
+  }
+
+  const config = {
+    ellipses: 3,
+    dots: 4,
+    speed: 1,
+    spread: 0,
+    chaos: 0
+  };
+
+  // Hooks
+  const bind = (id, key, format) => {
+    const el = document.getElementById(id);
+    const out = document.getElementById('v-' + id);
+    el.addEventListener('input', () => {
+      const v = parseFloat(el.value);
+      config[key] = v;
+      out.textContent = format ? format(v) : v;
+    });
+  };
+  bind('ellipses', 'ellipses');
+  bind('dots', 'dots');
+  bind('speed', 'speed', v => v.toFixed(1));
+  bind('spread', 'spread', v => v.toFixed(2));
+  bind('chaos', 'chaos', v => v.toFixed(2));
+
+  // Swatch handlers — Fundo and Bolinhas
+  document.querySelectorAll('.swatches').forEach(group => {
+    const target = group.dataset.target; // 'bg' or 'dot'
+    group.querySelectorAll('.swatch').forEach(sw => {
+      sw.addEventListener('click', () => {
+        group.querySelectorAll('.swatch').forEach(s => s.classList.remove('active'));
+        sw.classList.add('active');
+        const hex = sw.dataset.color;
+        if (target === 'bg') {
+          stageBg = hex;
+          document.documentElement.style.setProperty('--stage-bg', hex);
+        } else {
+          dotColor = hex;
+          document.documentElement.style.setProperty('--dot', hex);
+        }
+      });
+    });
+  });
+
+  // Resize handling with DPR
+  function resize() {
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    canvas.width = Math.floor(rect.width * dpr);
+    canvas.height = Math.floor(rect.height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  // Geometry: all ellipses share top point at (cx, topY)
+  // Each ellipse: cx=center, cy=topY+ry, with chosen rx/ry
+  function buildEllipses(n, w, h, spread) {
+    const list = [];
+
+    // Step factor: how far apart each ellipse's top sits at full spread,
+    // expressed as a fraction of maxRy.
+    const stepFactor = 0.42;
+
+    // Available vertical room — shrink maxRy so the spread system still fits.
+    const availableH = h * 0.85;
+    const totalRyMul = 2 + (n - 1) * stepFactor * spread;
+    const maxRy = Math.min(availableH / totalRyMul, 320);
+    const maxRx = Math.min(w * 0.42, 480);
+    const minRx = maxRx * 0.45;
+    const minRy = maxRy * 0.28;
+
+    // Per-ellipse speed multipliers and direction — gives an orbital feel
+    // (small/inner faster, larger/outer slower, alternating direction)
+    const speedPattern = [1.00, 0.58, 1.42, 0.78, 1.22, 0.66];
+    const dirPattern   = [+1,   -1,   +1,   -1,   -1,   +1];
+
+    const stepPx = maxRy * stepFactor * spread;
+
+    for (let i = 0; i < n; i++) {
+      const t = n === 1 ? 0.6 : i / (n - 1); // 0 = smallest (back), 1 = largest (front)
+      const rx = minRx + (maxRx - minRx) * t;
+      const ry = minRy + (maxRy - minRy) * t;
+      const phase = (i * 0.37) * Math.PI * 2;
+      const speedMul = speedPattern[i % speedPattern.length];
+      const dir      = dirPattern[i   % dirPattern.length];
+      // Each ellipse drops down by a step from the previous one
+      const topOffset = i * stepPx;
+      list.push({ rx, ry, phase, depth: t, speedMul, dir, topOffset });
+    }
+    return list;
+  }
+
+  let start = performance.now();
+
+  function frame(now) {
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    if (renderBg) {
+      ctx.fillStyle = stageBg;
+      ctx.fillRect(0, 0, w, h);
+    } else {
+      ctx.clearRect(0, 0, w, h);
+    }
+
+    const cx = w / 2;
+    const ellipses = buildEllipses(config.ellipses, w, h, config.spread);
+
+    // Compute total vertical extent of the system to keep it centered
+    const lastOffset = ellipses.length ? ellipses[ellipses.length - 1].topOffset : 0;
+    const maxRy = ellipses.reduce((m, e) => Math.max(m, e.ry), 0);
+    const totalHeight = lastOffset + maxRy * 2;
+    const topY = (h - totalHeight) / 2;
+
+    // Draw thin ellipse strokes
+    ctx.strokeStyle = dotColor;
+    ctx.lineWidth = 1;
+    for (const e of ellipses) {
+      const cy = topY + e.topOffset + e.ry;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, e.rx, e.ry, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Collect dots with depth for painter's algorithm
+    ensureDotStates(ellipses.length, config.dots);
+    const dots = [];
+    const elapsed = (now - start) / 1000;
+    const k = config.chaos;
+
+    // Per-frame chaos parameters
+    const force  = 1.4 * k;                  // random impulse magnitude
+    const damp   = 0.92;                     // velocity damping
+    const spring = 0.045 * (1 - 0.88 * k);   // pull back to base position (strong at k=0, weak at k=1)
+    const migrateProb = k > 0.25 ? (k - 0.25) * 0.004 : 0; // chance per frame per dot to swap home ellipse
+
+    for (const dot of dotStates) {
+      // Clamp home ellipse index in case the count dropped
+      if (dot.home >= ellipses.length) dot.home = dot.home % ellipses.length;
+      const e = ellipses[dot.home];
+      const cy = topY + e.topOffset + e.ry;
+      const angle = (dot.slot / config.dots) * Math.PI * 2
+                  + e.phase
+                  + elapsed * config.speed * 0.6 * e.speedMul * e.dir;
+      const baseX = cx + e.rx * Math.cos(angle);
+      const baseY = cy + e.ry * Math.sin(angle);
+
+      // Chaos integration
+      if (k > 0) {
+        dot.vx += (Math.random() - 0.5) * force;
+        dot.vy += (Math.random() - 0.5) * force;
+      }
+      dot.vx *= damp;
+      dot.vy *= damp;
+      dot.ox += dot.vx;
+      dot.oy += dot.vy;
+      // Spring back to baseline
+      dot.ox -= dot.ox * spring;
+      dot.oy -= dot.oy * spring;
+
+      // Occasional migration to another ellipse — preserves screen position
+      // so the swap is visually seamless
+      if (migrateProb > 0 && ellipses.length > 1 && Math.random() < migrateProb) {
+        const screenX = baseX + dot.ox;
+        const screenY = baseY + dot.oy;
+        let newHome = Math.floor(Math.random() * ellipses.length);
+        if (newHome === dot.home) newHome = (newHome + 1) % ellipses.length;
+        const ne = ellipses[newHome];
+        const ncy = topY + ne.topOffset + ne.ry;
+        const nAngle = (dot.slot / config.dots) * Math.PI * 2
+                     + ne.phase
+                     + elapsed * config.speed * 0.6 * ne.speedMul * ne.dir;
+        const newBaseX = cx + ne.rx * Math.cos(nAngle);
+        const newBaseY = ncy + ne.ry * Math.sin(nAngle);
+        dot.ox = screenX - newBaseX;
+        dot.oy = screenY - newBaseY;
+        dot.home = newHome;
+      }
+
+      const x = baseX + dot.ox;
+      const y = baseY + dot.oy;
+
+      // sin(angle) ranges -1 (top, back) to +1 (bottom, front)
+      const front = Math.sin(angle);
+      // Subtle scaling: 0.55 (back) to 1.15 (front)
+      const sizeMul = 0.55 + ((front + 1) / 2) * 0.6;
+      // Slightly larger base for larger ellipses
+      const base = 5 + e.depth * 4;
+      const size = base * sizeMul;
+      dots.push({ x, y, size, front });
+    }
+
+    // Painter's: back first, front on top
+    dots.sort((a, b) => a.front - b.front);
+    ctx.fillStyle = dotColor;
+    for (const d of dots) {
+      ctx.beginPath();
+      ctx.arc(d.x, d.y, d.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    requestAnimationFrame(frame);
+  }
+
+  // -------- Export utilities --------
+  function downloadBlob(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  }
+
+  function exportJPEG() {
+    // Compose visible canvas onto a fresh canvas filled with bg
+    const off = document.createElement('canvas');
+    off.width = canvas.width;
+    off.height = canvas.height;
+    const offCtx = off.getContext('2d');
+    offCtx.fillStyle = stageBg;
+    offCtx.fillRect(0, 0, off.width, off.height);
+    offCtx.drawImage(canvas, 0, 0);
+    off.toBlob(blob => {
+      if (blob) downloadBlob(blob, 'miastro-identidade.jpg');
+    }, 'image/jpeg', 0.95);
+  }
+
+  function exportVideo() {
+    const btnVid = document.getElementById('btn-vid');
+    const btnJpg = document.getElementById('btn-jpg');
+    const status = document.getElementById('status');
+
+    // Pick best supported codec
+    let mimeType = 'video/webm;codecs=vp9';
+    if (!MediaRecorder.isTypeSupported(mimeType)) mimeType = 'video/webm;codecs=vp8';
+    if (!MediaRecorder.isTypeSupported(mimeType)) mimeType = 'video/webm';
+
+    btnVid.disabled = true;
+    btnJpg.disabled = true;
+    renderBg = true; // canvas now paints bg into itself for capture
+
+    const stream = canvas.captureStream(60);
+    const recorder = new MediaRecorder(stream, {
+      mimeType,
+      videoBitsPerSecond: 8_000_000
+    });
+
+    const chunks = [];
+    recorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+    recorder.onstop = () => {
+      const blob = new Blob(chunks, { type: 'video/webm' });
+      downloadBlob(blob, 'miastro-identidade.webm');
+      renderBg = false;
+      btnVid.disabled = false;
+      btnJpg.disabled = false;
+      status.textContent = '';
+    };
+
+    const duration = 6000;
+    recorder.start();
+
+    const t0 = performance.now();
+    const tick = () => {
+      if (recorder.state !== 'recording') return;
+      const remaining = Math.max(0, Math.ceil((duration - (performance.now() - t0)) / 1000));
+      status.textContent = `Gravando — ${remaining}s`;
+      requestAnimationFrame(tick);
+    };
+    tick();
+    setTimeout(() => recorder.stop(), duration);
+  }
+
+  document.getElementById('btn-jpg').addEventListener('click', exportJPEG);
+  document.getElementById('btn-vid').addEventListener('click', exportVideo);
+
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
